@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Ticket Bot - ควบคุมบอทซื้อบัตร</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+        
+        .config-panel {
+            padding: 30px;
+            border-right: 1px solid #eee;
+        }
+        
+        .log-panel {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        }
+        
+        .log-container {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 8px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+        
+        .log-error {
+            color: #ff6b6b;
+        }
+        
+        .log-success {
+            color: #00ff88;
+        }
+        
+        .log-info {
+            color: #4fc3f7;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .status.idle {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #bbdefb;
+        }
+        
+        .status.running {
+            background: #fff3e0;
+            color: #f57c00;
+            border: 1px solid #ffcc02;
+        }
+        
+        .status.error {
+            background: #ffebee;
+            color: #d32f2f;
+            border: 1px solid #ffcdd2;
+        }
+        
+        .status.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎫 All Ticket Bot</h1>
+            <p>บอทช่วยซื้อบัตรคอนเสิร์ตอัตโนมัติ</p>
+        </div>
+        
+        <div class="content">
+            <div class="config-panel">
+                <h2>⚙️ ตั้งค่า</h2>
+                
+                <div class="status idle" id="status">
+                    🟡 พร้อมใช้งาน
+                </div>
+                
+                <form id="configForm">
+                    <div class="form-group">
+                        <label for="email">อีเมล *</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">รหัสผ่าน *</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="eventUrl">URL อีเวนต์ *</label>
+                        <input type="url" id="eventUrl" name="eventUrl" required placeholder="https://www.allticket.com/event/...">
+                    </div>
+                    
+                    <h3 style="margin: 25px 0 15px 0; color: #666;">ข้อมูลบัตร (ไม่บังคับ)</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cardHolderName">ชื่อผู้ถือบัตร</label>
+                            <input type="text" id="cardHolderName" name="cardHolderName">
+                        </div>
+                        <div class="form-group">
+                            <label for="cvv">CVV</label>
+                            <input type="text" id="cvv" name="cvv" maxlength="4">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="expMonth">เดือนหมดอายุ</label>
+                            <select id="expMonth" name="expMonth">
+                                <option value="">เลือกเดือน</option>
+                                <option value="01">01</option>
+                                <option value="02">02</option>
+                                <option value="03">03</option>
+                                <option value="04">04</option>
+                                <option value="05">05</option>
+                                <option value="06">06</option>
+                                <option value="07">07</option>
+                                <option value="08">08</option>
+                                <option value="09">09</option>
+                                <option value="10">10</option>
+                                <option value="11">11</option>
+                                <option value="12">12</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="expYear">ปีหมดอายุ</label>
+                            <input type="number" id="expYear" name="expYear" min="2024" max="2030">
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin: 25px 0 15px 0; color: #666;">การตั้งค่าอัตโนมัติ</h3>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="autoAdvance" name="autoAdvance">
+                        <label for="autoAdvance">กดปุ่มถัดไปอัตโนมัติ</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="blockHeavy" name="blockHeavy">
+                        <label for="blockHeavy">บล็อกภาพ/สื่อ (เร็วขึ้น)</label>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="pollInterval">ความถี่โพลล์ (ms)</label>
+                            <input type="number" id="pollInterval" name="pollInterval" value="500" min="100" max="5000">
+                        </div>
+                        <div class="form-group">
+                            <label for="maxWait">รอสูงสุด (นาที)</label>
+                            <input type="number" id="maxWait" name="maxWait" value="10" min="1" max="60">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="seatKeywords">คีย์เวิร์ดโซน (คั่นด้วยจุลภาค)</label>
+                        <input type="text" id="seatKeywords" name="seatKeywords" placeholder="VIP,Zone A,Front">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="maxPrice">ราคาสูงสุด</label>
+                        <input type="number" id="maxPrice" name="maxPrice" placeholder="4500">
+                    </div>
+                    
+                    <button type="submit" class="btn" id="startBtn">
+                        🚀 เริ่มบอท
+                    </button>
+                    
+                    <button type="button" class="btn btn-danger" id="stopBtn" style="display: none;">
+                        ⏹️ หยุดบอท
+                    </button>
+                </form>
+            </div>
+            
+            <div class="log-panel">
+                <h2>📋 Log</h2>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry log-info">พร้อมใช้งาน - กรอกข้อมูลและกดเริ่มบอท</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isRunning = false;
+        let ws = null;
+        
+        const statusEl = document.getElementById('status');
+        const logContainer = document.getElementById('logContainer');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const configForm = document.getElementById('configForm');
+        
+        function addLog(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        function updateStatus(status, message) {
+            statusEl.className = `status ${status}`;
+            statusEl.textContent = message;
+        }
+        
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                addLog('เชื่อมต่อ WebSocket สำเร็จ', 'success');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                addLog(data.message, data.type || 'info');
+            };
+            
+            ws.onclose = () => {
+                addLog('การเชื่อมต่อ WebSocket ถูกปิด', 'error');
+                setTimeout(connectWebSocket, 3000);
+            };
+            
+            ws.onerror = (error) => {
+                addLog('WebSocket error: ' + error, 'error');
+            };
+        }
+        
+        configForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (isRunning) return;
+            
+            const formData = new FormData(configForm);
+            const config = Object.fromEntries(formData.entries());
+            
+            // Convert checkboxes
+            config.autoAdvance = document.getElementById('autoAdvance').checked;
+            config.blockHeavy = document.getElementById('blockHeavy').checked;
+            
+            // Convert poll interval to ms
+            config.pollInterval = parseInt(config.pollInterval) || 500;
+            config.maxWait = (parseInt(config.maxWait) || 10) * 60 * 1000;
+            
+            // Convert seat keywords to array
+            if (config.seatKeywords) {
+                config.seatKeywords = config.seatKeywords.split(',').map(s => s.trim()).filter(s => s);
+            }
+            
+            // Convert max price to number
+            if (config.maxPrice) {
+                config.maxPrice = parseInt(config.maxPrice);
+            }
+            
+            try {
+                updateStatus('running', '🟠 กำลังเริ่มบอท...');
+                addLog('กำลังส่งคำสั่งเริ่มบอท...', 'info');
+                
+                const response = await fetch('/api/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(config)
+                });
+                
+                if (response.ok) {
+                    isRunning = true;
+                    startBtn.style.display = 'none';
+                    stopBtn.style.display = 'block';
+                    updateStatus('running', '🟠 บอทกำลังทำงาน...');
+                    addLog('บอทเริ่มทำงานแล้ว!', 'success');
+                } else {
+                    const error = await response.text();
+                    throw new Error(error);
+                }
+            } catch (error) {
+                updateStatus('error', '🔴 เกิดข้อผิดพลาด');
+                addLog('เกิดข้อผิดพลาด: ' + error.message, 'error');
+            }
+        });
+        
+        stopBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/stop', { method: 'POST' });
+                if (response.ok) {
+                    isRunning = false;
+                    startBtn.style.display = 'block';
+                    stopBtn.style.display = 'none';
+                    updateStatus('idle', '🟡 พร้อมใช้งาน');
+                    addLog('บอทหยุดทำงานแล้ว', 'info');
+                }
+            } catch (error) {
+                addLog('เกิดข้อผิดพลาดในการหยุดบอท: ' + error.message, 'error');
+            }
+        });
+        
+        // Connect WebSocket on page load
+        connectWebSocket();
+        
+        // Load saved config
+        fetch('/api/config')
+            .then(response => response.json())
+            .then(config => {
+                if (config.email) document.getElementById('email').value = config.email;
+                if (config.password) document.getElementById('password').value = config.password;
+                if (config.eventUrl) document.getElementById('eventUrl').value = config.eventUrl;
+                if (config.cardHolderName) document.getElementById('cardHolderName').value = config.cardHolderName;
+                if (config.cvv) document.getElementById('cvv').value = config.cvv;
+                if (config.expMonth) document.getElementById('expMonth').value = config.expMonth;
+                if (config.expYear) document.getElementById('expYear').value = config.expYear;
+                if (config.autoAdvance) document.getElementById('autoAdvance').checked = config.autoAdvance;
+                if (config.blockHeavy) document.getElementById('blockHeavy').checked = config.blockHeavy;
+                if (config.pollInterval) document.getElementById('pollInterval').value = config.pollInterval;
+                if (config.maxWait) document.getElementById('maxWait').value = Math.round(config.maxWait / 60000);
+                if (config.seatKeywords) document.getElementById('seatKeywords').value = config.seatKeywords.join(', ');
+                if (config.maxPrice) document.getElementById('maxPrice').value = config.maxPrice;
+            })
+            .catch(() => {
+                addLog('ไม่สามารถโหลดการตั้งค่าที่บันทึกไว้ได้', 'error');
+            });
+    </script>
+</body>
+</html>
